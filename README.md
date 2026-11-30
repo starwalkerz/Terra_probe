@@ -327,6 +327,10 @@ Every domain:
 - clips its output to `[0, 1]` by default, so it round-trips through
   `CostLayerCombiner` and `make_occupancy_grid` without rescaling.
 
+#### Feeding onboard terrain stacks (grid_map / nav2)
+
+Terra_Probe is designed as a lightweight **pre-mission and batch geodetic prior**, not a replacement for high-frequency onboard C++ terrain libraries such as ANYbotics' grid_map or nav2_costmap_2d. In a live field robotics stack, Terra_Probe fuses orbital moisture, snow, and canopy layers (Geo_Probe), decimeter GNSS observations (Galileo_probe), and OpenStreetMap tracks into a georeferenced OccupancyGrid and NavSatFix baseline—which onboard grid_map or nav2 nodes can ingest as a global cost layer while updating local LiDAR or depth-camera obstacles in real time.
+
 ---
 
 ## Testing
