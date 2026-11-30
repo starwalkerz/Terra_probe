@@ -238,28 +238,42 @@ and civilian guardrail rationale.
 
 ## The pipeline
 
-Terra_Probe is one stage in a small pipeline of independently usable tools:
+Terra_Probe is the fusion stage of a small family of independently usable
+tools. Two upstream producers supply its inputs, and Terra_Probe joins them:
 
 ```
-  Geo_Probe           Terra_Probe           Galileo_probe
-  ─────────           ───────────           ─────────────
-  geodetic       →    grid snapping    →    GNSS integrity
-  anchors /           covariance             checks and
-  observations        cost fusion            covariance audits
+  Geo_Probe                 Galileo_probe
+  ─────────                 ─────────────
+  orbital cost rasters      decimeter HAS/OSNMA
+  + GeoTransform            GeoPoint poses
+  (raster layer inputs)     (covariance + integrity)
+        │                         │
+        └────────────┬────────────┘
+                     ▼
+                Terra_Probe
+                ───────────
+                grid snap
+                covariance
+                cost fusion
+                ROS 2 / MAVLink costmap
 ```
 
-- **Geo_Probe** produces geodetic anchors and observations. Terra_Probe
-  consumes them as `GeoPoint` objects.
-- **Terra_Probe** snaps to a shared grid, propagates covariance, fuses
-  domain-specific cost layers, and exports to ROS 2 / MAVLink / GeoJSON.
-- **Galileo_probe** consumes the covariance-enriched output and reports GNSS
-  integrity, HDOP anomalies, and residual correlations.
+- **Geo_Probe** produces orbital cost rasters and the `GeoTransform` that
+  aligns them to a shared pixel grid. These become the raster layers that a
+  Terra_Probe domain fuses.
+- **Galileo_probe** produces decimeter-accurate HAS/OSNMA `GeoPoint` poses,
+  with covariance, integrity flags, and provenance already populated. These
+  are the point observations that Terra_Probe snaps onto the grid.
+- **Terra_Probe** snaps Galileo_probe's points to Geo_Probe's raster grid,
+  propagates covariance, fuses domain-specific cost layers, and exports the
+  result as ROS 2 `OccupancyGrid` / `NavSatFix`, MAVLink geofences and
+  waypoints, or GeoJSON.
 
 Any stage is useful on its own. The three tools share a data model (the
-`GeoPoint` contract) but are not runtime dependencies of one another. You can
-run Terra_Probe against points that never touched Geo_Probe, or feed
-Galileo_probe's output back into Terra_Probe for a second fusion pass.
-
+`GeoPoint` contract and the `GeoTransform` convention) but are not runtime
+dependencies of one another. Terra_Probe runs on bare `GeoPoint` lists and
+bare layers with neither upstream installed; Geo_Probe and Galileo_probe can
+run without Terra_Probe ever being imported.
 ---
 
 ## CLI
