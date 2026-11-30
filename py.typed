@@ -1,0 +1,2 @@
+# PEP 561 marker. terra_probe ships inline type hints; downstream type
+# checkers should treat this package as fully typed.

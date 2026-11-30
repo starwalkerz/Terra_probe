@@ -1,0 +1,103 @@
+[build-system]
+requires = ["hatchling>=1.21"]
+build-backend = "hatchling.build"
+
+[project]
+name = "terra-probe"
+version = "1.0.0"
+description = "Standalone geodetic grid snapping, covariance propagation, and cost-layer fusion for civilian terrain survey."
+readme = "README.md"
+license = { text = "MIT" }
+authors = [{ name = "Terra_Probe contributors" }]
+keywords = [
+    "geospatial",
+    "geodesy",
+    "grid-snapping",
+    "nav2",
+    "mavlink",
+    "openstreetmap",
+    "civilian",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Scientific/Engineering :: GIS",
+    "Typing :: Typed",
+]
+requires-python = ">=3.10"
+# The core tier is pure Python. Optional dependencies are exposed as extras
+# below; nothing under terra_probe/core.py or terra_probe/domains/ requires
+# anything beyond the standard library.
+dependencies = []
+
+[project.optional-dependencies]
+# Faster covariance and future raster IO. The core falls back to a pure-Python
+# implementation when numpy is absent, so this extra is a performance hint.
+raster = ["numpy>=1.24"]
+# Marker extra: ros2_nav2 emits pure-Python dicts and does not import rclpy.
+# Install this if you want a named anchor for "I am using the ROS 2 tier".
+ros2 = []
+# Wire serialization for mavlink_rover. Importing the module does not require
+# pymavlink; only calling to_mavlink_message() / to_mavlink_bytes() does.
+mavlink = ["pymavlink>=2.4"]
+# Test, lint, and type-check tooling.
+dev = [
+    "pytest>=8.0",
+    "pytest-cov>=5.0",
+    "ruff>=0.5",
+    "mypy>=1.10",
+]
+
+[project.scripts]
+terra-probe = "terra_probe.core:main"
+
+[project.urls]
+Homepage = "https://github.com/starwalkerz/Terra_probe"
+Repository = "https://github.com/starwalkerz/Terra_probe"
+"Issue Tracker" = "https://github.com/starwalkerz/Terra_probe/issues"
+
+[tool.hatch.build.targets.wheel]
+packages = ["terra_probe"]
+
+[tool.hatch.build.targets.sdist]
+include = [
+    "terra_probe/",
+    "tests/",
+    "README.md",
+    "ARCHITECTURE.md",
+    "LICENSE",
+    "py.typed",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "N", "UP", "B", "C4", "SIM"]
+ignore = [
+    # Long lines are common in numeric literals and docstring tables; the
+    # formatter handles them, and forcing them shorter hurts readability.
+    "E501",
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["B011"]  # assert False is idiomatic in pytest, not a footgun
+
+[tool.mypy]
+python_version = "3.10"
+strict = true
+warn_unused_configs = true
+packages = ["terra_probe"]
